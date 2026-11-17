@@ -1,0 +1,57 @@
+# Log vývoja referenčnej implementácie
+
+## 2026-11-17 – Fáza 0: štart
+
+- Prompt uložený do `docs/prompt.md` (neskôr ho Michal nahradil súborom `docs/prompt-claude-code.md`). Doplnený pokyn: radšej jednoduchšia verzia so solídnymi základmi.
+- Priečinok bol prázdny: chýba `README.md`, `docs/plan-projektu.md`, `docs/dennik/` aj zadanie (`docs/zadanie.*`).
+- Podľa pokynu (fáza 1) sa práca zastavila a čaká na zadanie.
+
+## 2026-11-17 – Fáza 0: dohoda o rozsahu
+
+- Michal schválil zjednodušený rozsah v1, štartovný opravárenský materiál 10 a git s občasnými commitmi. Zapísané v `docs/rozhodnutia.md` (R1 – R3).
+- `git init` hotový. Zadanie stále chýba, ďalej sa čaká naň.
+
+## 2026-11-17 – Fáza 1: kontrola podkladov
+
+- Prečítané: `docs/prompt-claude-code.md`, `docs/plan-projektu.md`, `docs/dennik/*.md` (4 osobné denníky, `tyzden-01.md`).
+- `README.md` neexistuje, `docs/testy.md` (Matejove scenáre) ani `docs/zoznam-dat.md` tiež nie.
+- `prompt-claude-code.md` je prompt, nie text zadania od učiteľa. Pravidlá hry z neho stačia, ale 13 testovacích scenárov v ňom nie je.
+- Rozpor: plán (časť 1, týždne 7 a 8) počíta s odovzdaním v jednom `main.c`, rozhodnutie R1 `merge_single.py` odložilo.
+- Rozpor: plán (týždeň 6, Kryštof) má chôdzu pešo, R1 ju vypustila.
+- Čaká sa na Michalovu odpoveď k týmto bodom.
+
+## 2026-11-17 – Fáza 1: zadanie dodané
+
+- Zadanie od učiteľa uložené do `docs/zadanie.md`.
+- Porovnané s promptom: začiatočné zásoby, 12 povinných funkcií, 21 akceptačných kritérií a 13 scenárov sú pokryté.
+- Chôdza pešo sa vracia (zadanie ju uvádza), R1 upravené. Pridané R4 (jazyk výpisov).
+- Otvorené: jeden `main.c` na odovzdanie, správanie pri palive 0 (scenár 8), efekt nebezpečných miest.
+
+## 2026-11-17 – Fáza 2: návrh architektúry
+
+- Michal schválil odporúčania (palivo 0 → pešo, efekt nebezpečenstva). Odovzdáva sa celý priečinok, herná slučka je v `main.c`. Zapísané ako R5 – R7.
+- Napísaná `docs/architektura.md`: moduly, závislosti, dátové štruktúry, priebeh ťahu, koniec hry, testy, kostra.
+- `game.c` z promptu je rozdelený na `main.c` (slučka a dialógy) a `movement.c` (testovateľná logika presunu).
+- Čaká sa na schválenie architektúry.
+
+## 2026-11-17 – Fáza 3: implementácia
+
+- Michal schválil architektúru („môže byť, začni pracovať“). Dialógy situácií sú v module, ktorý ich rieši.
+- Napísané v poradí: `rescue.h` → `utils` → `map` → `display` → `menu` → `vehicle` + `supplies` + `movement` → `repair` → `survivors` → `endgame` + `summary` → `events` + `event_landslide` + `event_engine` → `main.c`.
+- Prvý preklad: bez varovaní v gcc 16 (`-std=c99 -Wall -Wextra -pedantic`) aj v clang 23.
+- Všetky funkcie mimo Michalových majú značky `@TASK` / `@BEGIN` / `@END` (45 v `src/`).
+
+## 2026-11-17 – Fáza 4: testy
+
+- `tests/test_framework.h` (`CHECK`, `TEST_SUMMARY`), `tests/test_helpers.c` (pevná testovacia mapa, spustenie hry so vstupom zo súboru).
+- Unit testy pre každý modul, `test_map` pre seedy 1 – 1000, `test_scenarios` so všetkými 13 scenármi a so všetkými dosiahnuteľnými koncami hry.
+- Testy našli chybu: `fuel_is_short` hlásila „došlo palivo“ aj vtedy, keď boli všetky cesty zablokované. Opravené (správne je uviaznutie).
+- Seed a vstup pre každý koniec hry sa našli náhodným hľadaním (~20 000 hier). Zničené vozidlo ani časový limit sa nenašli: hra trvá najviac ~26 krokov, lebo voda a jedlo sa minú skôr. Najnižší stav vozidla bol 7 %. Obe podmienky sú poistky a overujú ich unit testy (R11).
+- Kontrola so sanitizérmi (ASan a UBSan): všetky testy a 400 náhodných hier s nezmyselným vstupom bez chyby.
+- Spolu 192 kontrol, všetky prechádzajú.
+
+## 2026-11-17 – Fáza 5: nástroje
+
+- `tools/make_skeleton.py`: kostra do `skeleton/`, stuby podľa návratového typu, `(void)parameter`, voľba `--keep-weeks N`. Skript overí preklad kostry aj testov s `-Werror` a že hra skončí pri prázdnom vstupe.
+- Matej dostal ako úlohy testy Michalových modulov (11 testovacích funkcií označených `@TASK matej`). Testy funkcií ostatných zostávajú v kostre celé, aby si každý overil svoju prácu (R12).
+- Kostra: 56 úloh, preloží sa bez varovaní, hra sa spustí a skončí, testy zlyhávajú očakávane a nič sa nezasekne.

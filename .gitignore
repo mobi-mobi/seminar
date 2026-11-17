@@ -1,0 +1,10 @@
+rescue
+rescue.exe
+tests/test_*
+!tests/test_*.c
+!tests/test_*.h
+tests/out/
+skeleton/
+__pycache__/
+*.o
+*.exe
