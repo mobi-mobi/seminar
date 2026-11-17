@@ -173,7 +173,7 @@ static void map_assign_names(GameState *gs)
         }
         used[n] = 1;
         remaining--;
-        strcpy(gs->locations[i].name, LOCATION_NAMES[n]);
+        snprintf(gs->locations[i].name, NAME_LEN, "%s", LOCATION_NAMES[n]);
     }
 }
 
@@ -203,7 +203,7 @@ static void map_assign_properties(GameState *gs)
     int i;
     Location *base = &gs->locations[BASE_INDEX];
 
-    strcpy(base->name, "Zakladna");
+    snprintf(base->name, NAME_LEN, "%s", "Zakladna");
     base->terrain = TERRAIN_BASE;
     base->state = STATE_SAFE;
     base->hazard = HAZARD_NONE;

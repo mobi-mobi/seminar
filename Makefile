@@ -10,7 +10,7 @@ MODULES = utils map display menu movement vehicle supplies repair survivors \
 MODULE_SRC = $(addprefix $(SRC_DIR)/,$(addsuffix .c,$(MODULES)))
 HEADERS    = $(wildcard $(SRC_DIR)/*.h)
 
-TESTS = test_utils test_map test_vehicle test_supplies test_repair test_survivors \
+TESTS = test_utils test_map test_display test_vehicle test_supplies test_repair test_survivors \
         test_endgame test_events test_movement test_summary test_scenarios
 TEST_BINS = $(addprefix $(TEST_DIR)/,$(TESTS))
 

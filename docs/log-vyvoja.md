@@ -48,10 +48,28 @@
 - Testy našli chybu: `fuel_is_short` hlásila „došlo palivo“ aj vtedy, keď boli všetky cesty zablokované. Opravené (správne je uviaznutie).
 - Seed a vstup pre každý koniec hry sa našli náhodným hľadaním (~20 000 hier). Zničené vozidlo ani časový limit sa nenašli: hra trvá najviac ~26 krokov, lebo voda a jedlo sa minú skôr. Najnižší stav vozidla bol 7 %. Obe podmienky sú poistky a overujú ich unit testy (R11).
 - Kontrola so sanitizérmi (ASan a UBSan): všetky testy a 400 náhodných hier s nezmyselným vstupom bez chyby.
-- Spolu 192 kontrol, všetky prechádzajú.
+- Spolu 171 kontrol, všetky prechádzajú.
 
 ## 2026-11-17 – Fáza 5: nástroje
 
 - `tools/make_skeleton.py`: kostra do `skeleton/`, stuby podľa návratového typu, `(void)parameter`, voľba `--keep-weeks N`. Skript overí preklad kostry aj testov s `-Werror` a že hra skončí pri prázdnom vstupe.
 - Matej dostal ako úlohy testy Michalových modulov (11 testovacích funkcií označených `@TASK matej`). Testy funkcií ostatných zostávajú v kostre celé, aby si každý overil svoju prácu (R12).
 - Kostra: 56 úloh, preloží sa bez varovaní, hra sa spustí a skončí, testy zlyhávajú očakávane a nič sa nezasekne.
+- Opravený súčet: celkový počet kontrol bol v predchádzajúcom zápise zle spočítaný. Po pridaní `test_display` je ich 180.
+
+## 2026-11-17 – Fáza 6: vyváženie a dokumentácia
+
+- `tools/bot.py` (R14): interaktívny bot v Pythone so stratégiami náhodná, rozumná a dôkladná, 1000 seedov. Výsledky sú v `docs/vyvazenie.md`. Hlavné zistenie: výhra je príliš ľahká (rozumný bot 98,8 % za ~5 krokov) a príchod na základňu hru vždy ukončí. Konštanty sa nemenili, sú tam iba návrhy.
+- `map.c`: `strcpy` nahradené `snprintf` (kvôli varovaniu C4996 v `cl /W3`).
+- Pridaný `tests/test_display.c` (prevody enumov na text).
+- Dokumentácia: `README.md`, `CHANGELOG.md`, `docs/testy.md`, `docs/rozsirenia.md`, `docs/vyvazenie.md`, rozhodnutia R8 – R28, aktualizovaná `docs/architektura.md`.
+- Karty úloh: 21 kariet v `docs/ulohy/<meno>/` a `docs/ulohy/prehlad.md`. Všetkých 56 funkcií `@TASK` je na kartách (overené skriptom). Michal má otázky na obhajobu v `docs/ulohy/michal/obhajoba.md`.
+
+## 2026-11-17 – Fáza 7: záverečná kontrola
+
+- `make`: bez varovaní v gcc 16 aj clang 23, aj s `-Werror`.
+- `make test`: 180 OK, 0 FAIL, vrátane 13 scenárov a 6 koncov hry.
+- Rovnaký seed a vstup dajú bajt po bajte rovnaký výstup.
+- `make skeleton`: 56 úloh, kostra aj testy sa preložia s `-Werror`, hra sa spustí a skončí, `make test` v kostre skončí chybou (očakávané) a nezasekne sa.
+- Neoverené: preklad vo Visual Studiu (`cl /W3`), nie je k dispozícii.
+- Odložené podľa R1 / R5: `make single`, `merge_single.py`, CI, `build.bat`.

@@ -1,6 +1,6 @@
 # Architektúra – Záchranná výprava po katastrofe
 
-> Stav: **návrh na schválenie** (2026-11-17). Kým ho Michal neschváli, nepíše sa kód.
+> Stav: **schválené** Michalom 17. 11. 2026 a implementované. Zmeny počas implementácie sú v `docs/rozhodnutia.md` (R8 – R28).
 > Podklady: `docs/zadanie.md` (má prednosť), `docs/prompt-claude-code.md`, `docs/plan-projektu.md`, `docs/rozhodnutia.md` (R1 – R7).
 
 ## 1. Hlavné princípy
@@ -34,6 +34,7 @@
 | `src/main.c` | `main`, výber seedu, herná slučka, dialógy presunu | Michal | 3 – 4 |
 | `tests/` | rámec, unit testy, 13 scenárov | Matej | 2 – 7 |
 | `tools/make_skeleton.py` | generovanie kostry | Michal | 7 |
+| `tools/bot.py` | meranie vyváženia (R14) | Michal | 7 |
 
 Zmeny oproti promptu (R5): súbor `game.c` je rozdelený na `main.c` (slučka a dialógy) a `movement.c` (testovateľná logika presunu). Odložené sú `merge_single.py`, bot, CI a `build.bat` (R1).
 
@@ -195,7 +196,7 @@ Pre každý z `n` krokov: `steps++`, voda −1, každý druhý krok jedlo −1 (
 - `test_scenarios.c`, **13 scenárov zo zadania:**
   - Scenáre 2 až 8 a 10 sa testujú priamo cez funkcie, s pripraveným `GameState` (napríklad scenár 8: palivo 0 → `game_move` vráti `MOVE_WALKED`).
   - Scenáre 1, 9, 11, 12 a 13 sa testujú spustením skutočnej hry: `system("rescue 42 < tests/inputs/scenar_12.txt > tests/out/scenar_12.txt")` a hľadaním očakávaného textu vo výstupe. Scenár 9 porovná dva výstupy s rovnakým seedom.
-- Michalove funkcie majú testy tiež, aby referencia bola overená celá.
+- Michalove funkcie majú testy tiež, aby referencia bola overená celá. Časť z nich (testy mapy, konca hry, udalostí a scenáre 9, 12, 13) je v kostre Matejova úloha (R12).
 
 ## 10. Kostra (`tools/make_skeleton.py`)
 
@@ -211,13 +212,13 @@ int fuel_cost(const Location *loc)
 }
 ```
 
-Skript skopíruje projekt (bez `.git`, `docs/ulohy` zostanú) do `skeleton/` a telo medzi značkami nahradí stubom podľa návratového typu: `void` → nič, ukazovateľ → `return "?";` (iba `const char *`), ostatné → `return 0;`. Pre každý parameter pridá `(void)meno;`, aby `-Wextra` nehlásil nepoužité parametre, a doplní komentár `TODO (meno): popis`. Skript overí, že kostra sa preloží a že `./rescue 1 < /dev/null` skončí.
+Skript skopíruje projekt do `skeleton/` (bez `.git`, binárok, denníkov, `log-vyvoja.md` a `prompt-claude-code.md`; karty úloh zostanú) a telo medzi značkami nahradí stubom podľa návratového typu: `void` → nič, ukazovateľ → `return "?";` (iba `const char *`), ostatné → `return 0;`. Pre každý parameter pridá `(void)meno;`, aby `-Wextra` nehlásil nepoužité parametre, a doplní komentár `TODO (meno): popis`. Skript overí, že kostra sa preloží a že `./rescue 1 < /dev/null` skončí.
 
 ## 11. Build
 
 `Makefile`: `make` (hra `rescue`), `make test`, `make skeleton`, `make clean`. Prepínače `-std=c99 -Wall -Wextra -pedantic`. Návod na Visual Studio bude v README.
 
-## 12. Otvorené otázky na schválenie
+## 12. Otázky vyriešené pri schválení
 
-1. **Dialógy situácií sú v module, ktorý ich rieši:** `ask_help_survivors` je v `survivors.c` (Kryštof), `handle_landslide` v `event_landslide.c` (Ondrej), `handle_engine_failure` v `event_engine.c` (Kryštof). V `menu.c` (Ondrej) je iba hlavné menu a menu zablokovanej cesty. Ondrej má podľa plánu v týždni 3 „menu a jednoduchú hernú slučku“, ale slučka je v `main.c` (Michal). Ondrejovi zostane menu.
-2. **Kostra a týždeň 2:** dnes je týždeň 3. Ak tím už má `rescue.h`, `utils` a testovací rámec, kostra ich jednoducho nahradí vašimi verziami (rozhrania musia sedieť s referenciou). Chceš, aby skript vedel nechať vybrané osoby alebo týždne hotové (napr. `--done-weeks 2`)?
+1. Dialógy situácií sú v module, ktorý ich rieši (R24).
+2. Kostra vie nechať hotové úlohy z prvých N týždňov: `python3 tools/make_skeleton.py --keep-weeks 2`.
