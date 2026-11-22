@@ -119,3 +119,4 @@ Rozdelenie po týždňoch: `docs/plan-projektu.md` a `docs/ulohy/prehlad.md`.
 
 Kód vznikal s pomocou AI, každý člen rozumie svojej časti a vie ju vysvetliť. Učiteľ používanie AI povolil. Ako sme AI používali, je v kartách úloh (`docs/ulohy/`) a vo vývojových denníkoch (`docs/dennik/`).
 # seminar
+# seminar
