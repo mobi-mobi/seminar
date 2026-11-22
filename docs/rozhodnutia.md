@@ -182,3 +182,10 @@ Každé rozhodnutie je v tvare: **problém → možnosti → voľba → prečo**
 
 - **Voľba:** Pri zásobe 5 a menej sa upozorní na vodu, jedlo, zdravotnícky materiál a palivo. Pri nulovej vode alebo jedle sa navyše vypíše, že tím slabne.
 - **Prečo:** Zadanie uvádza vodu a zdravotnícky materiál („Zásoby vody jsou téměř vyčerpány“). Jedlo a palivo pribudli kvôli konzistencii.
+
+## R29: Po každej akcii sa terminál vymaže (2026-11-22, požiadavka Michala)
+
+- **Problém:** Výpisy sa hromadili pod sebou a aktuálny stav sa strácal v dlhom texte.
+- **Možnosti:** (a) mazať na začiatku každého ťahu, (b) mazať hneď po voľbe v hlavnom menu, (c) po každej akcii čakať na Enter a potom mazať.
+- **Voľba:** (b). Funkcia `clear_screen` v `main.c` sa volá po štarte a po každej voľbe v hlavnom menu. Nová obrazovka ukáže výsledok akcie (aj dialógy, napr. preživší alebo zosuv), pod ním aktuálny stav a menu. Na Windows sa volá `system("cls")`, inde ANSI sekvencia `\033[H\033[2J\033[3J` (to isté, čo robí príkaz `clear`).
+- **Prečo:** Pri (a) by výsledok akcie zmizol skôr, než si ho hráč prečíta. Pri (c) by sa menil vstup (Enter navyše) a všetky testovacie vstupy. ANSI sekvencia je obyčajný text, takže hra zostáva v čistom C99. Klasický `cmd` na starších Windows ju nepozná, preto tam ide `cls`. Pri presmerovaní výstupu do súboru (testy, bot) sa sekvencia zapíše do súboru, ale testom ani botovi neprekáža.

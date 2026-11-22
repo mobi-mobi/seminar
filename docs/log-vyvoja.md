@@ -73,3 +73,8 @@
 - `make skeleton`: 56 úloh, kostra aj testy sa preložia s `-Werror`, hra sa spustí a skončí, `make test` v kostre skončí chybou (očakávané) a nezasekne sa.
 - Neoverené: preklad vo Visual Studiu (`cl /W3`), nie je k dispozícii.
 - Odložené podľa R1 / R5: `make single`, `merge_single.py`, CI, `build.bat`.
+
+## 2026-11-22 – QoL: mazanie terminálu
+
+- Michalova požiadavka: stav má byť vždy v čistom termináli. `clear_screen` v `main.c` sa volá po štarte a po každej voľbe v hlavnom menu (R29). Výsledok akcie zostane na novej obrazovke nad stavom.
+- `make` bez varovaní, `make test` 180 OK, bot funguje bez zmeny.

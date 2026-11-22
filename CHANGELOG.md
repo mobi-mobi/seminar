@@ -1,5 +1,10 @@
 # Zmeny
 
+## [0.1.1] – 2026-11-22
+
+### Zmenené
+- Po každej voľbe v hlavnom menu sa terminál vymaže, stav je vždy na čistej obrazovke (R29).
+
 ## [0.1.0] – 2026-11-17 – referenčná implementácia v1
 
 ### Pridané

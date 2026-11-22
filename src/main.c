@@ -5,6 +5,7 @@
  * Tyzden:    3 - 4
  */
 #include <stdio.h>
+#include <stdlib.h>
 #include <time.h>
 #include "rescue.h"
 #include "utils.h"
@@ -19,6 +20,18 @@
 #include "summary.h"
 #include "events.h"
 #include "event_landslide.h"
+
+/* Vymaze terminal. Na Windows prikaz cls, inde ANSI sekvencia
+ * (kurzor hore, zmazat obrazovku aj historiu), ako prikaz clear. */
+static void clear_screen(void)
+{
+#ifdef _WIN32
+    system("cls");
+#else
+    printf("\033[H\033[2J\033[3J");
+    fflush(stdout);
+#endif
+}
 
 /* Seed z argumentu programu (./rescue 42), inak sa opyta hraca.
  * 0 znamena nahodny seed podla casu. */
@@ -115,6 +128,7 @@ static void play_turn(GameState *gs)
     print_location(gs);
     print_supply_warnings(gs);
     choice = menu_main();
+    clear_screen();          /* nova obrazovka: vysledok akcie, potom novy stav */
     if (choice >= MENU_NORTH && choice <= MENU_WEST) {
         handle_move(gs, (Direction)(choice - MENU_NORTH));
     } else if (choice == MENU_REPAIR) {
@@ -142,6 +156,7 @@ int main(int argc, char *argv[])
 
     init_random(seed);
     init_game(&game, seed);
+    clear_screen();
     print_intro(&game);
     run_game(&game);
     print_summary(&game);
