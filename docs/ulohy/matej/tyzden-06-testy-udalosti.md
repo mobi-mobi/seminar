@@ -4,92 +4,91 @@
 
 ## Cieľ
 
-Napíš testy odpočtu po udalosti a zemetrasenia.
+Napíš testy pauzy po udalosti a zemetrasenia.
 
-Plán, týždeň 6: „testy udalostí, overenie, že rovnaký seed dá rovnaký priebeh“. Zadanie, scenár 10: „změní se stav alespoň části oblasti“. Udalosti napísal Michal (`src/events.c`), takže tvoje testy majú prejsť.
+Plán, týždeň 6: „testy udalostí, rovnaký seed = rovnaký priebeh“. Scenáre 6 a 10. Udalosti a zemetrasenie napísal Michal, takže testy majú prejsť.
 
-## Čo presne napísať
+## Čo presne spraviť
 
 Súbor: `tests/test_events.c`
 
 ```c
-static void test_cooldown(void);
+static void test_pause(void);
 
 static void test_earthquake(void);
 ```
 
-Telo každej funkcie píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
+Telo píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
 
-## Pravidlá (zo zadania a z `docs/rozhodnutia.md`)
+## Pravidlá
 
-- odpočet (R10): pri `event_cooldown = 2` vrátia dve volania `event_should_happen` 0 a odpočet klesne na 1 a potom na 0
-- zemetrasenie poškodí vozidlo o 8 až 20 % (`quake_damage_vehicle` vráti veľkosť)
-- `quake_block_road` zablokuje cestu v oboch smeroch (over `blocked` u oboch lokácií, `opposite_direction`)
-- keď sú všetky cesty zablokované, `quake_block_road` vráti 0
-- `quake_worsen_location` niekedy zhorší stav (skús viac seedov) a nikdy nezmení základňu; bezpečná lokácia sa zmení na poškodenú a dostane nebezpečenstvo
+- pauza (R10): pri `event_pause = EVENT_PAUSE` dve volania `run_random_event` udalosť nespustia a pauza klesne na 0
+- zemetrasenie poškodí vozidlo o 8 až 20 %
+- testovacia mapa je strom (každá cesta je jediná), preto sa nezablokuje nič a zhorší sa stav jedného miesta (pomôže `sum_states`)
+- na náhodných mapách (seedy 1 – 100) sa niekedy zablokuje cesta (2 značky `blocked`) a mapa je **vždy** súvislá (`map_is_connected`, R21)
+- základňa sa nezhorší
 
 ## Príklad
 
 ```c
-gs.event_cooldown = EVENT_COOLDOWN;
-CHECK(!event_should_happen(&gs) && gs.event_cooldown == 1, "1. presun po udalosti: bez udalosti");
+gs.event_pause = EVENT_PAUSE;
+run_random_event(&gs);
+run_random_event(&gs);
+CHECK(gs.event_pause == 0 && gs.events == 0, "po udalosti su 2 presuny bez udalosti");
 ```
 
-## Testy, ktoré musia prejsť
+## Testy
 
-- `tests/test_events`: všetky kontroly
-
-Spustenie (z koreňa projektu):
+- `tests/test_events`: tvoje kontroly sú `OK`
 
 ```sh
-make test                        # vsetky testy
-make tests/test_events && ./tests/test_events   # iba tvoj test
+make test        # vsetky testy (spustaj z korena projektu)
+make tests/test_events && ./tests/test_events
 ```
 
 ## Nápoveda: čo sa v C hodí
 
-- náhodu v teste ovládneš cez `init_random(seed)` pred volaním
-- `while (quake_block_road(&gs, &loc, &dir)) { }` zablokuje všetko
-- `for (seed = 1; seed <= 50; seed++)`, keď hľadáš prípad, ktorý nastane iba niekedy
+- náhodu v teste ovládneš cez `init_random(seed)`
+- pomocné funkcie `count_blocked` a `sum_states` sú už v súbore
 
 ## Prompt pre AI
 
-Skopíruj celý text do Claude a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
+Skopíruj do Claude a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
 
 ```text
-Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Moja uloha je naprogramovat funkcie v subore tests/test_events.c. Hlavicky funkcii a datove struktury su dane a nesmiem ich menit.
+Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Mam naprogramovat funkcie v subore tests/test_events.c. Hlavicky funkcii a struktury su dane a nesmiem ich menit.
 
 Funkcie:
-static void test_cooldown(void);
+static void test_pause(void);
 
 static void test_earthquake(void);
 
-Pravidla, ktore musia funkcie splnat:
-- odpočet (R10): pri `event_cooldown = 2` vrátia dve volania `event_should_happen` 0 a odpočet klesne na 1 a potom na 0
-- zemetrasenie poškodí vozidlo o 8 až 20 % (`quake_damage_vehicle` vráti veľkosť)
-- `quake_block_road` zablokuje cestu v oboch smeroch (over `blocked` u oboch lokácií, `opposite_direction`)
-- keď sú všetky cesty zablokované, `quake_block_road` vráti 0
-- `quake_worsen_location` niekedy zhorší stav (skús viac seedov) a nikdy nezmení základňu; bezpečná lokácia sa zmení na poškodenú a dostane nebezpečenstvo
+Pravidla:
+- pauza (R10): pri `event_pause = EVENT_PAUSE` dve volania `run_random_event` udalosť nespustia a pauza klesne na 0
+- zemetrasenie poškodí vozidlo o 8 až 20 %
+- testovacia mapa je strom (každá cesta je jediná), preto sa nezablokuje nič a zhorší sa stav jedného miesta (pomôže `sum_states`)
+- na náhodných mapách (seedy 1 – 100) sa niekedy zablokuje cesta (2 značky `blocked`) a mapa je **vždy** súvislá (`map_is_connected`, R21)
+- základňa sa nezhorší
 
-Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne, vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke a citatelne funkcie, kazde cislo z pravidiel iba cez konstantu z rescue.h. Nahodne cisla iba cez rand_range() a chance().
+Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne (stav hry je v strukture GameState, funkcie dostavaju ukazovatel GameState *gs), vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke citatelne funkcie, cisla z pravidiel iba cez konstanty z rescue.h, nahoda iba cez rand_range() a chance(), vstup od hraca iba cez get_user_choice(min, max).
 
-Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli, ako by si postupoval, a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli mi kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ktore by mi mohol polozit ucitel pri obhajobe, a skontroluj moje odpovede.
+Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli postup a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ake by mi mohol dat ucitel pri obhajobe, a skontroluj moje odpovede.
 
-Obsah suborov src/rescue.h a src/events.h, src/map.h, tests/test_helpers.h:
+Obsah suborov src/rescue.h a tests/test.h, src/events.h a src/map.h:
 <sem vloz obsah suborov>
 ```
 
 ## Otázky na obhajobu
 
-Na tieto otázky máš vedieť odpovedať vlastnými slovami bez pozerania do kódu:
+Odpovedz vlastnými slovami, bez pozerania do kódu:
 
-1. Ako testuješ niečo, čo je náhodné? Prečo tvoje testy dávajú vždy rovnaký výsledok?
-2. Prečo je po udalosti odpočet dvoch presunov?
-3. Ako si overil, že zablokovaná cesta je neprejazdná z oboch strán?
+1. Ako testuješ niečo náhodné? Prečo tvoje testy dávajú vždy rovnaký výsledok?
+2. Prečo zemetrasenie nesmie zablokovať cestu, ktorá by miesto odrezala? (R21)
+3. Prečo je po udalosti pauza?
 
 ## Keď skončíš
 
 - [ ] `make` prejde bez varovaní
 - [ ] testy z tejto karty prechádzajú
 - [ ] commit zo svojho účtu vo svojej vetve, pull request na `main`
-- [ ] zápis do denníka `docs/dennik/matej.md` (čo som spravil, ako som použil AI, aké problémy nastali)
+- [ ] zápis do denníka `docs/dennik/matej.md` (čo som spravil, ako som použil AI, problémy)

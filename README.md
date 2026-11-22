@@ -14,7 +14,7 @@ Na začiatku program vygeneruje oblasť: 6 až 10 miest na mriežke 5 × 5, zák
 | 5 | opraviť vozidlo |
 | 6 | prerušiť výpravu |
 
-Počas hry sa rozhoduješ aj v situáciách: preživší (pomôcť / pokračovať), zosuv pôdy (obísť / odstrániť / vrátiť sa), porucha motora (opraviť / pešo / prerušiť) a zablokovaná cesta (odstrániť / späť).
+Počas hry sa rozhoduješ aj v situáciách: preživší (pomôcť / pokračovať), zosuv pôdy (obísť / odstrániť / vrátiť sa) a porucha motora (opraviť / pešo / prerušiť). Po každej voľbe sa obrazovka vymaže a ukáže výsledok a nový stav.
 
 **Cieľ:** zachrániť aspoň jedného človeka a vrátiť sa na základňu.
 
@@ -36,7 +36,7 @@ Všetky čísla sú pomenované konštanty v `src/rescue.h`.
 
 - Poškodené miesto: +2 paliva a +1 %. Nebezpečné miesto: +4 paliva a +2 %. K opotrebeniu sa pridáva náhodných 0 – 1 %.
 - Nebezpečenstvo na mieste: požiar −5 % síl pri príchode, poškodená cesta +1 % opotrebenia, zosuv +2 paliva.
-- **Pešo** (vozidlo je pokazené alebo nemá palivo): 0 paliva, −10 % síl, presun trvá 2 kroky.
+- **Pešo** (vozidlo je pokazené, na 0 % alebo nemá palivo): 0 paliva, −10 % síl, presun trvá 2 kroky.
 - **Oprava:** 3 opravárenského materiálu, +20 % (najviac 100 %). Pokazený motor sa podarí opraviť so 75 % pravdepodobnosťou, materiál sa minie aj pri neúspechu.
 
 **Kroky:** každý krok −1 voda, každý druhý krok −1 jedlo. Bez vody alebo jedla tím stráca 20 % síl za krok. Pri zásobe 5 a menej program upozorní.
@@ -47,11 +47,13 @@ Všetky čísla sú pomenované konštanty v `src/rescue.h`.
 
 | Udalosť | Váha | Efekt |
 |---|---|---|
-| zosuv pôdy | 40 | obísť: 6 paliva, −4 %, úspech 70 % (inak ďalších −8 % a návrat) · odstrániť: 2 kroky, −10 % síl, úspech 60 % (inak návrat) · vrátiť sa: 4 paliva |
-| zemetrasenie | 25 | vozidlo −8 až −20 %, jedna cesta sa zablokuje, s 60 % sa zhorší jedno miesto |
+| zosuv pôdy | 40 | obísť: 6 paliva, −4 %, úspech 70 % (inak ďalších −8 % a návrat) · odstrániť: 2 kroky, −10 % síl, úspech 60 % (inak návrat) · vrátiť sa: 4 paliva (bez vozidla pešo) |
+| zemetrasenie | 25 | vozidlo −8 až −20 %, zablokuje sa jedna cesta (nikdy nie tak, aby nejaké miesto zostalo odrezané), s 60 % sa zhorší jedno miesto |
 | porucha motora | 35 | motor nejde (stav −5 až −15 %), na výber oprava, pešo alebo prerušenie |
 
-**Koniec:** úspech (na základni a aspoň 1 zachránený, má prednosť), alebo neúspech: prerušenie, zničené vozidlo, vyčerpaný tím, došlo palivo, uviaznutie, viac ako 200 krokov. Na konci sa vypíše hodnotenie: výsledok a dôvod, zachránení, spotrebované a zostávajúce zdroje, stav vozidla, sily, kroky, udalosti, zvládnuté krízy a seed.
+Zablokovaná cesta zostáva neprejazdná do konca hry. Vozidlo, ktoré nejde (porucha, 0 % alebo málo paliva), nahradí chôdza pešo.
+
+**Koniec:** úspech (na základni a aspoň 1 zachránený, má prednosť), alebo prerušenie, vyčerpaný tím (sily 0 %), tím nemôže pokračovať (vozidlo nejde a na chôdzu nemá sily), viac ako 200 krokov. Na konci sa vypíše hodnotenie: výsledok a dôvod, zachránení, spotrebované a zostávajúce zdroje, stav vozidla, sily, kroky, udalosti, zvládnuté krízy a seed.
 
 ## Preklad a spustenie
 
@@ -61,7 +63,7 @@ Všetky čísla sú pomenované konštanty v `src/rescue.h`.
 make              # prelozi hru do ./rescue
 ./rescue 42       # hra so seedom 42 (rovnaky seed = rovnaka hra)
 ./rescue          # program sa opyta na seed, 0 = nahodny
-make test         # prelozi a spusti vsetky testy
+make test         # prelozi a spusti vsetky testy (z korena projektu)
 make clean
 ```
 
@@ -72,7 +74,7 @@ gcc -std=c99 -Wall -Wextra -pedantic -o rescue.exe src\*.c
 rescue.exe 42
 ```
 
-Testy na Windows: s nainštalovaným `make` (napr. z MSYS2) stačí `make test`. Testy volajú `rescue.exe`.
+Testy na Windows: s nainštalovaným `make` (napr. z MSYS2) stačí `make test`.
 
 ### Visual Studio
 
@@ -81,45 +83,37 @@ Testy na Windows: s nainštalovaným `make` (napr. z MSYS2) stačí `make test`.
 3. *Vlastnosti projektu → C/C++ → Advanced → Compile As:* **Compile as C Code (/TC)**.
 4. Spustiť (Ctrl+F5). Seed sa dá zadať v *Debugging → Command Arguments*.
 
-Kód hry používa iba štandardnú knižnicu C99 a nepoužíva `strcpy`, `sprintf` ani `scanf`, takže `/W3` nemá hlásiť varovanie C4996. (Na Visual Studiu to ešte nebolo vyskúšané, overí sa v týždni 7.)
+Kód hry používa iba štandardnú knižnicu C99 a nepoužíva `strcpy`, `sprintf` ani `scanf`, takže `/W3` nemá hlásiť varovanie C4996. Obrazovka sa maže príkazom `cls`. (Na Visual Studiu to ešte nebolo vyskúšané, overí sa v týždni 7.)
 
 ## Štruktúra projektu
 
 ```
 src/
-  rescue.h            konstanty, enumy, struktury            Michal + Krystof
-  main.c              vstupny bod, herna slucka               Michal
-  utils.c/.h          citanie vstupu, nahoda                  Ondrej
-  map.c/.h            generovanie mapy                        Michal
-  display.c/.h        vypisy stavu a lokacie                  Krystof
-  menu.c/.h           hlavne menu, zablokovana cesta          Ondrej
-  movement.c/.h       zaciatok hry, presun                    Michal
-  vehicle.c/.h        palivo a opotrebenie                    Ondrej
-  supplies.c/.h       voda, jedlo, sily, kroky                Krystof
-  repair.c/.h         oprava vozidla                          Matej
-  survivors.c/.h      zachrana prezivsich                     Krystof
-  endgame.c/.h        koniec hry                              Michal
-  summary.c/.h        zaverecne hodnotenie                    Ondrej
-  events.c/.h         nahodne udalosti, zemetrasenie          Michal
-  event_landslide.c/.h  zosuv pody                            Ondrej
-  event_engine.c/.h   porucha motora                          Krystof
-tests/                testovaci ramec, testy, vstupy          Matej
-tools/                kostra pre tim, bot na vyvazenie        Michal
-docs/                 zadanie, plan, architektura, rozhodnutia, testy, karty uloh
+  rescue.h       konstanty, enumy, struktury                     Michal + Krystof
+  main.c         vstupny bod, seed, herna slucka                 Michal
+  utils.c/.h     citanie vstupu, nahoda                          Ondrej
+  map.c/.h       generovanie mapy, presun timu                   Michal
+  display.c/.h   stav a miesto (Krystof), menu a hodnotenie (Ondrej)
+  team.c/.h      palivo (Ondrej), zasoby (Krystof), oprava (Matej), koniec hry (Michal)
+  survivors.c/.h zachrana prezivsich                             Krystof
+  events.c/.h    vyber udalosti a zemetrasenie (Michal), zosuv (Ondrej), porucha (Krystof)
+tests/           test.h (ramec), 5 testovacich programov, vstupy pre rucne scenare   Matej
+tools/           make_skeleton.py (kostra pre tim), bot.py (vyvazenie)               Michal
+docs/            zadanie, plan, architektura, rozhodnutia, testy, karty uloh
 ```
 
-Podrobnosti: `docs/architektura.md`. Všetky logické rozhodnutia a ich dôvody: `docs/rozhodnutia.md`.
+Vlastník je pri každej funkcii (značka `@TASK meno tyzden funkcia`). Podrobnosti: `docs/architektura.md`. Všetky logické rozhodnutia: `docs/rozhodnutia.md`.
 
 ## Kto čo robil
 
 | Člen | Časti |
 |---|---|
-| Michal | návrh a architektúra, `rescue.h` (s Kryštofom), mapa, herná slučka, presun, koniec hry, udalosti a zemetrasenie, nástroje, kontrola kódu |
-| Kryštof | dátové štruktúry (s Michalom), výpisy, voda, jedlo a sily, záchrana preživších, porucha motora |
-| Ondrej | čítanie vstupu a náhoda, menu, palivo a opotrebenie, záverečné hodnotenie, zosuv pôdy |
+| Michal | návrh, `rescue.h` (s Kryštofom), mapa a presun, herná slučka, koniec hry, výber udalostí a zemetrasenie, nástroje, kontrola kódu |
+| Kryštof | dátové štruktúry (s Michalom), výpis stavu a miesta, voda, jedlo a sily, záchrana preživších, porucha motora |
+| Ondrej | čítanie vstupu a náhoda, hlavné menu, palivo a opotrebenie, záverečné hodnotenie, zosuv pôdy |
 | Matej | testovací rámec a testy, oprava vozidla, 13 scenárov zo zadania |
 
-Rozdelenie po týždňoch je v `docs/plan-projektu.md` a `docs/ulohy/prehlad.md`.
+Rozdelenie po týždňoch: `docs/plan-projektu.md` a `docs/ulohy/prehlad.md`.
 
 ## Použitie AI
 

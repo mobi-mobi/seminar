@@ -1,38 +1,35 @@
-# Týždeň 3 – Výpis stavu tímu a lokácie
+# Týždeň 3 – Výpis stavu a miesta
 
-**Kto:** Kryštof · **Kedy:** 16. 11. – 22. 11. · **Odhad:** 1 h · **AI:** Claude
+**Kto:** Kryštof · **Kedy:** 16. 11. – 22. 11. · **Odhad:** 1 – 1,5 h · **AI:** Claude
 
 ## Cieľ
 
-Napíš výpis stavu výpravy, aktuálnej lokácie a dostupných smerov, ktorý hráč vidí po každom kroku.
+Napíš výpis stavu výpravy a aktuálneho miesta s dostupnými smermi, ktorý hráč vidí v každom ťahu.
 
-Zadanie, scenár 1: „zobrazí se základní stav“; ukážka „Nacházíte se na základně. Dostupné směry: sever, východ.“ Herná slučka v `main.c` volá tvoje funkcie na začiatku každého ťahu.
+Scenár 1: „zobrazí se základní stav“. Ukážka zo zadania: „Nacházíte se na základně. Dostupné směry: sever, východ.“ Herná slučka v `main.c` volá tvoje funkcie na začiatku každého ťahu.
 
-## Čo presne napísať
+## Čo presne spraviť
 
 Súbor: `src/display.c`
 
 ```c
-/* Vypise zasoby, stav vozidla, sily timu a pocet krokov. */
+/* Krystof: zasoby, vozidlo, sily, kroky, zachraneni. */
 void print_status(const GameState *gs);
 
-/* Vypise aktualnu lokaciu: nazov, teren, stav, nebezpecenstvo, prezivsich. */
+/* Krystof: aktualna lokacia, prezivsi a dostupne smery. */
 void print_location(const GameState *gs);
-
-/* Vypise smery z aktualnej lokacie, zablokovane s oznacenim. */
-void print_directions(const GameState *gs);
 ```
 
-Telo každej funkcie píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
+Telo píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
 
-## Pravidlá (zo zadania a z `docs/rozhodnutia.md`)
+## Pravidlá
 
-- stav: krok, palivo, voda, jedlo, zdravotnícky materiál, opravárenský materiál, stav vozidla (a `(PORUCHA MOTORA)`, ak je pokazené), sily tímu, počet zachránených
-- **riadok so zásobami sa musí začínať presne** `Palivo: 100 | Voda: 20 | Jedlo: 10` (hľadá ho test scenára 1)
-- na základni: `Nachadzate sa na zakladni.`; inak `Nachadzate sa: NAZOV (teren), stav: …, nebezpecenstvo: …`
+- stav: krok, palivo, voda, jedlo, zdravotnícky a opravárenský materiál, stav vozidla (pri poruche `(PORUCHA MOTORA)`), sily tímu, počet zachránených
+- na základni `Nachadzate sa na zakladni.`, inak `Nachadzate sa: NAZOV (teren), stav: …, nebezpecenstvo: …`
+- názvy: terén `zakladna, cesta, dedina, les, rieka, hory`; stav `bezpecna, poskodena, nebezpecna`; nebezpečenstvo `ziadne, poskodena cesta, poziar, zosuv pody`; smer `sever, juh, vychod, zapad`
 - ak sú na mieste preživší: `Prezivsi na mieste: N (z toho zraneni: M)`
-- smery: nadpis `Dostupne smery:` a pre každý existujúci smer riadok s číslom voľby (1 – 4), názvom smeru a cieľovou lokáciou; zablokovaný smer má na konci ` (ZABLOKOVANE)`
-- smer, ktorým cesta nevedie (`NO_LOCATION`), sa nevypisuje
+- `Dostupne smery:` a riadok pre každý existujúci smer: číslo voľby (1 – 4), smer, cieľ; zablokovaný má na konci ` (ZABLOKOVANE)`; smer bez cesty (`NO_ROAD`) sa nevypisuje
+- riadky `Palivo: …` a `Nachadzate sa…` musia zostať v tomto tvare, číta ich bot (`tools/bot.py`)
 
 ## Príklad
 
@@ -48,53 +45,48 @@ Dostupne smery:
   4 zapad  -> Horna Lehota (ZABLOKOVANE)
 ```
 
-## Testy, ktoré musia prejsť
+## Testy
 
-- `tests/test_scenarios`: **scenár 1** (hľadá `Palivo: 100 | Voda: 20 | Jedlo: 10` a `Dostupne smery`)
-- ručne: `./rescue 42`
-
-Spustenie (z koreňa projektu):
+- ručne: `make && ./rescue 42` (scenár 1)
+- `python3 tools/bot.py --seeds 20` musí dobehnúť
 
 ```sh
-make test                        # vsetky testy
-make tests/test_scenarios && ./tests/test_scenarios   # iba tvoj test
+make test        # vsetky testy (spustaj z korena projektu)
+make rescue && ./rescue
 ```
 
 ## Nápoveda: čo sa v C hodí
 
+- pole textov: `const char *terrains[] = { "zakladna", "cesta", … };` a `terrains[loc->terrain]` (poradie ako v `enum`)
 - `const Location *loc = &gs->locations[gs->current];` skráti zápis
-- `for (d = 0; d < NUM_DIRECTIONS; d++)` cez všetky smery, `continue` preskočí neexistujúci
-- `%-6s` zarovná text na 6 znakov, `%%` vypíše `%`
-- podmienený text: `gs->vehicle.broken ? " (PORUCHA MOTORA)" : ""`
+- `for (d = 0; d < 4; d++)`, číslo voľby je `d + 1`
+- `%-6s` zarovná text, `%%` vypíše `%`, podmienený text: `cond ? " (ZABLOKOVANE)" : ""`
 
 ## Prompt pre AI
 
-Skopíruj celý text do Claude a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
+Skopíruj do Claude a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
 
 ```text
-Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Moja uloha je naprogramovat funkcie v subore src/display.c. Hlavicky funkcii a datove struktury su dane a nesmiem ich menit.
+Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Mam naprogramovat funkcie v subore src/display.c. Hlavicky funkcii a struktury su dane a nesmiem ich menit.
 
 Funkcie:
-/* Vypise zasoby, stav vozidla, sily timu a pocet krokov. */
+/* Krystof: zasoby, vozidlo, sily, kroky, zachraneni. */
 void print_status(const GameState *gs);
 
-/* Vypise aktualnu lokaciu: nazov, teren, stav, nebezpecenstvo, prezivsich. */
+/* Krystof: aktualna lokacia, prezivsi a dostupne smery. */
 void print_location(const GameState *gs);
 
-/* Vypise smery z aktualnej lokacie, zablokovane s oznacenim. */
-void print_directions(const GameState *gs);
-
-Pravidla, ktore musia funkcie splnat:
-- stav: krok, palivo, voda, jedlo, zdravotnícky materiál, opravárenský materiál, stav vozidla (a `(PORUCHA MOTORA)`, ak je pokazené), sily tímu, počet zachránených
-- **riadok so zásobami sa musí začínať presne** `Palivo: 100 | Voda: 20 | Jedlo: 10` (hľadá ho test scenára 1)
-- na základni: `Nachadzate sa na zakladni.`; inak `Nachadzate sa: NAZOV (teren), stav: …, nebezpecenstvo: …`
+Pravidla:
+- stav: krok, palivo, voda, jedlo, zdravotnícky a opravárenský materiál, stav vozidla (pri poruche `(PORUCHA MOTORA)`), sily tímu, počet zachránených
+- na základni `Nachadzate sa na zakladni.`, inak `Nachadzate sa: NAZOV (teren), stav: …, nebezpecenstvo: …`
+- názvy: terén `zakladna, cesta, dedina, les, rieka, hory`; stav `bezpecna, poskodena, nebezpecna`; nebezpečenstvo `ziadne, poskodena cesta, poziar, zosuv pody`; smer `sever, juh, vychod, zapad`
 - ak sú na mieste preživší: `Prezivsi na mieste: N (z toho zraneni: M)`
-- smery: nadpis `Dostupne smery:` a pre každý existujúci smer riadok s číslom voľby (1 – 4), názvom smeru a cieľovou lokáciou; zablokovaný smer má na konci ` (ZABLOKOVANE)`
-- smer, ktorým cesta nevedie (`NO_LOCATION`), sa nevypisuje
+- `Dostupne smery:` a riadok pre každý existujúci smer: číslo voľby (1 – 4), smer, cieľ; zablokovaný má na konci ` (ZABLOKOVANE)`; smer bez cesty (`NO_ROAD`) sa nevypisuje
+- riadky `Palivo: …` a `Nachadzate sa…` musia zostať v tomto tvare, číta ich bot (`tools/bot.py`)
 
-Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne, vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke a citatelne funkcie, kazde cislo z pravidiel iba cez konstantu z rescue.h. Nahodne cisla iba cez rand_range() a chance().
+Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne (stav hry je v strukture GameState, funkcie dostavaju ukazovatel GameState *gs), vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke citatelne funkcie, cisla z pravidiel iba cez konstanty z rescue.h, nahoda iba cez rand_range() a chance(), vstup od hraca iba cez get_user_choice(min, max).
 
-Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli, ako by si postupoval, a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli mi kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ktore by mi mohol polozit ucitel pri obhajobe, a skontroluj moje odpovede.
+Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli postup a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ake by mi mohol dat ucitel pri obhajobe, a skontroluj moje odpovede.
 
 Obsah suborov src/rescue.h a src/display.h:
 <sem vloz obsah suborov>
@@ -102,16 +94,16 @@ Obsah suborov src/rescue.h a src/display.h:
 
 ## Otázky na obhajobu
 
-Na tieto otázky máš vedieť odpovedať vlastnými slovami bez pozerania do kódu:
+Odpovedz vlastnými slovami, bez pozerania do kódu:
 
-1. Ako zistíš, ktorým smerom cesta vedie a ktorým nie?
-2. Prečo sa zablokovaný smer vypisuje, hoci sa ním nedá ísť?
-3. Prečo výpis nič nemení v stave hry (parameter je `const GameState *`)?
-4. Prečo je číslo smeru vo výpise `d + 1`?
+1. Ako funguje `terrains[loc->terrain]`? Prečo musí poradie textov sedieť s `enum`?
+2. Ako zistíš, ktorým smerom cesta vedie?
+3. Prečo sa vypisuje aj zablokovaný smer?
+4. Prečo je parameter `const GameState *`?
 
 ## Keď skončíš
 
 - [ ] `make` prejde bez varovaní
 - [ ] testy z tejto karty prechádzajú
 - [ ] commit zo svojho účtu vo svojej vetve, pull request na `main`
-- [ ] zápis do denníka `docs/dennik/krystof.md` (čo som spravil, ako som použil AI, aké problémy nastali)
+- [ ] zápis do denníka `docs/dennik/krystof.md` (čo som spravil, ako som použil AI, problémy)

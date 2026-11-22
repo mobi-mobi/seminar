@@ -1,26 +1,24 @@
 /*
  * Subor:     display.h
- * Ucel:      vypis stavu timu, lokacie a prevody enumov na text
- * Vlastnik:  Krystof
- * Tyzden:    3
+ * Ucel:      vypisy: stav timu, lokacia, menu, zaverecne hodnotenie
+ * Vlastnik:  Krystof (stav, lokacia), Ondrej (menu, hodnotenie)
+ * Tyzden:    3, 5
  */
 #ifndef DISPLAY_H
 #define DISPLAY_H
 
 #include "rescue.h"
 
-const char *terrain_name(Terrain terrain);
-const char *state_name(LocationState state);
-const char *hazard_name(Hazard hazard);
-const char *direction_name(Direction dir);
-
-/* Vypise zasoby, stav vozidla, sily timu a pocet krokov. */
+/* Krystof: zasoby, vozidlo, sily, kroky, zachraneni. */
 void print_status(const GameState *gs);
 
-/* Vypise aktualnu lokaciu: nazov, teren, stav, nebezpecenstvo, prezivsich. */
+/* Krystof: aktualna lokacia, prezivsi a dostupne smery. */
 void print_location(const GameState *gs);
 
-/* Vypise smery z aktualnej lokacie, zablokovane s oznacenim. */
-void print_directions(const GameState *gs);
+/* Ondrej: vypise hlavne menu a vrati volbu 1-6. */
+int menu_main(void);
+
+/* Ondrej: zaverecne hodnotenie vypravy. */
+void print_summary(const GameState *gs);
 
 #endif

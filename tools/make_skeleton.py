@@ -15,6 +15,7 @@ Kazdy parameter dostane (void)meno;, aby -Wextra nehlasil nepouzity parameter.
 Pouzitie (z korena projektu):
   python3 tools/make_skeleton.py                 vsetky ulohy ako stuby
   python3 tools/make_skeleton.py --keep-weeks 2  ulohy z tyzdna 1-2 zostanu hotove
+Znacka ulohy: /* @TASK meno tyzden funkcia: popis */
   python3 tools/make_skeleton.py --no-check      bez skusobneho prekladu
 
 Iba standardna kniznica Pythonu 3.
@@ -33,18 +34,17 @@ OUT = ROOT / "skeleton"
 COPY_DIRS = ["src", "tests", "tools", "docs"]
 COPY_FILES = ["Makefile", "README.md", "CHANGELOG.md", ".gitignore"]
 # co do timoveho repozitara nepatri
-SKIP_NAMES = {"out", "__pycache__", "skeleton", "log-vyvoja.md", "prompt-claude-code.md"}
+SKIP_NAMES = {"out", "__pycache__", "skeleton", "log-vyvoja.md", "prompt-claude-code.md", "vstup.tmp"}
 SKIP_SUFFIXES = {".o", ".exe", ".obj"}
 
 TASK_RE = re.compile(
-    r"/\* @TASK (?P<owner>\w+) (?P<name>\w+): (?P<desc>.*?) \*/\n"
+    r"/\* @TASK (?P<owner>\w+) (?P<week>\d+) (?P<name>\w+): (?P<desc>.*?) \*/\n"
     r"(?P<signature>[^{]*?)\{\n"
     r"(?P<indent>[ \t]*)/\* @BEGIN \*/\n"
     r"(?P<body>.*?)"
     r"[ \t]*/\* @END \*/",
     re.S,
 )
-WEEK_RE = re.compile(r"Tyzden:\s+(\d+)")
 
 
 def param_names(signature):
@@ -85,20 +85,20 @@ def make_stub(match):
     return text.replace(match.group("body"), body, 1)
 
 
-def file_week(text):
-    m = WEEK_RE.search(text)
-    return int(m.group(1)) if m else 99
-
-
 def stub_file(path, keep_weeks):
+    """Nahradi stubmi ulohy zo suboru. Ulohy z tyzdna <= keep_weeks necha hotove."""
     text = path.read_text(encoding="utf-8")
-    if "@TASK" not in text or file_week(text) <= keep_weeks:
-        return 0
-    new_text, count = TASK_RE.subn(make_stub, text)
-    if count != text.count("/* @TASK "):
+    if text.count("/* @TASK ") != len(TASK_RE.findall(text)):
         sys.exit(f"CHYBA: v {path} nesedia znacky @TASK / @BEGIN / @END")
-    path.write_text(new_text, encoding="utf-8")
-    return count
+    stubbed = 0
+    def replace(match):
+        nonlocal stubbed
+        if int(match.group("week")) <= keep_weeks:
+            return match.group(0)
+        stubbed += 1
+        return make_stub(match)
+    path.write_text(TASK_RE.sub(replace, text), encoding="utf-8")
+    return stubbed
 
 
 def ignore(_dir, names):
@@ -152,7 +152,7 @@ def check_skeleton():
 def main():
     parser = argparse.ArgumentParser(description="Vyrobi kostru projektu do skeleton/.")
     parser.add_argument("--keep-weeks", type=int, default=0,
-                        help="ulohy zo suborov s tyzdnom <= N nechat hotove")
+                        help="ulohy z tyzdna <= N nechat hotove")
     parser.add_argument("--no-check", action="store_true",
                         help="nekontrolovat preklad kostry")
     args = parser.parse_args()

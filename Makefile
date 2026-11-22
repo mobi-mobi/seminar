@@ -1,41 +1,27 @@
-# Zachranna vyprava po katastrofe - preklad, testy, kostra
-CC      = gcc
-CFLAGS  ?= -std=c99 -Wall -Wextra -pedantic -O2
-SRC_DIR  = src
-TEST_DIR = tests
+# Zachranna vyprava po katastrofe
+CC     = gcc
+CFLAGS = -std=c99 -Wall -Wextra -pedantic -O2
 
-# vsetky moduly okrem main.c (ten maju iba hra, nie testy)
-MODULES = utils map display menu movement vehicle supplies repair survivors \
-          endgame summary events event_landslide event_engine
-MODULE_SRC = $(addprefix $(SRC_DIR)/,$(addsuffix .c,$(MODULES)))
-HEADERS    = $(wildcard $(SRC_DIR)/*.h)
-
-TESTS = test_utils test_map test_display test_vehicle test_supplies test_repair test_survivors \
-        test_endgame test_events test_movement test_summary test_scenarios
-TEST_BINS = $(addprefix $(TEST_DIR)/,$(TESTS))
+# vsetky moduly okrem main.c (testy maju vlastny main)
+MODULES = src/utils.c src/map.c src/team.c src/display.c src/survivors.c src/events.c
+TESTS   = tests/test_utils tests/test_map tests/test_team tests/test_survivors tests/test_events
 
 .PHONY: all test skeleton clean
 
 all: rescue
 
-rescue: $(MODULE_SRC) $(SRC_DIR)/main.c $(HEADERS)
-	$(CC) $(CFLAGS) -o $@ $(MODULE_SRC) $(SRC_DIR)/main.c
+rescue: $(MODULES) src/main.c src/*.h
+	$(CC) $(CFLAGS) -o rescue $(MODULES) src/main.c
 
-$(TEST_DIR)/%: $(TEST_DIR)/%.c $(MODULE_SRC) $(HEADERS) $(TEST_DIR)/test_framework.h $(TEST_DIR)/test_helpers.c $(TEST_DIR)/test_helpers.h
-	$(CC) $(CFLAGS) -I$(SRC_DIR) -o $@ $< $(TEST_DIR)/test_helpers.c $(MODULE_SRC)
+tests/%: tests/%.c tests/test.h tests/test_helpers.c $(MODULES) src/*.h
+	$(CC) $(CFLAGS) -Isrc -o $@ $< tests/test_helpers.c $(MODULES)
 
-test: rescue $(TEST_BINS)
-	@mkdir -p $(TEST_DIR)/out
-	@failed=0; for t in $(TESTS); do \
-		echo "===== $$t ====="; \
-		./$(TEST_DIR)/$$t || failed=1; \
-	done; \
-	if [ $$failed -ne 0 ]; then echo "NIEKTORE TESTY ZLYHALI"; exit 1; fi; \
-	echo "VSETKY TESTY PRESLI"
+test: $(TESTS)
+	@ok=1; for t in $(TESTS); do echo "===== $$t"; ./$$t || ok=0; done; \
+	if [ $$ok -eq 1 ]; then echo "VSETKY TESTY PRESLI"; else echo "NIEKTORE TESTY ZLYHALI"; exit 1; fi
 
 skeleton:
 	python3 tools/make_skeleton.py
 
 clean:
-	rm -f rescue rescue.exe $(TEST_BINS) $(TEST_DIR)/*.exe
-	rm -rf $(TEST_DIR)/out
+	rm -f rescue rescue.exe $(TESTS) tests/*.exe tests/vstup.tmp

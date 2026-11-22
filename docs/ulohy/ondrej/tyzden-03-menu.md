@@ -1,38 +1,30 @@
-# Týždeň 3 – Hlavné menu a zablokovaná cesta
+# Týždeň 3 – Hlavné menu
 
-**Kto:** Ondrej · **Kedy:** 16. 11. – 22. 11. · **Odhad:** 45 min · **AI:** Gemini
+**Kto:** Ondrej · **Kedy:** 16. 11. – 22. 11. · **Odhad:** 30 min + hranie · **AI:** Gemini
 
 ## Cieľ
 
-Napíš hlavné menu hry a menu pri zablokovanej ceste, ktoré vrátia voľbu hráča.
+Napíš hlavné menu hry, ktoré vypíše možnosti a vráti voľbu hráča.
 
-Hlavné menu sa zobrazí v každom ťahu (herná slučka v `main.c` ho volá). Menu zablokovanej cesty sa ukáže, keď hráč zvolí smer, ktorý zablokovalo zemetrasenie.
+Menu sa zobrazí v každom ťahu (volá ho herná slučka v `main.c`). Úloha je krátka. Zvyšok času si zahraj hru (`make && ./rescue 42`) a zapíš do denníka, čo ti pri hraní prekážalo.
 
-## Čo presne napísať
+## Čo presne spraviť
 
-Súbor: `src/menu.c`
+Súbor: `src/display.c`
 
 ```c
-/* Vypise hlavne menu. */
-void print_main_menu(void);
-
-/* Vypise hlavne menu a vrati volbu 1-6. */
+/* Ondrej: vypise hlavne menu a vrati volbu 1-6. */
 int menu_main(void);
-
-/* Cesta je zablokovana: 1 = pokusit sa odstranit prekazku, 2 = spat do menu. */
-int menu_blocked(void);
 ```
 
-Telo každej funkcie píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
+Telo píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
 
-## Pravidlá (zo zadania a z `docs/rozhodnutia.md`)
+## Pravidlá
 
-- hlavné menu: `1` sever, `2` juh, `3` východ, `4` západ, `5` opraviť vozidlo, `6` prerušiť výpravu
-- voľby sú konštanty `MENU_NORTH` … `MENU_ABORT` z `menu.h`; čísla sa nepíšu priamo
-- `menu_main` vypíše menu (cez `print_main_menu`) a vráti `get_user_choice(MENU_NORTH, MENU_ABORT)`
-- `menu_blocked` vypíše `Cesta pred vami je zablokovana.` a dve možnosti: `1` pokúsiť sa prekážku odstrániť (2 kroky, −10 % síl, šanca 60 %, z konštánt `CLEAR_STEPS`, `CLEAR_STRENGTH`, `CLEAR_CHANCE`), `2` vrátiť sa do menu
-- posledná voľba (`6`, resp. `2`) musí byť bezpečná, lebo pri EOF ju `get_user_choice` vráti (R8)
-- výpisy bez diakritiky
+- nadpis `Co urobite?` a možnosti `1` sever, `2` juh, `3` východ, `4` západ, `5` opraviť vozidlo, `6` prerušiť výpravu
+- vráti `get_user_choice(1, 6)`
+- posledná voľba (`6`) musí byť bezpečná, lebo pri konci vstupu ju `get_user_choice` vráti (R8)
+- bez diakritiky
 
 ## Príklad
 
@@ -47,67 +39,55 @@ Co urobite?
 > 
 ```
 
-## Testy, ktoré musia prejsť
+## Testy
 
-- `tests/test_scenarios`: **scenár 1**, **scenár 11** (spúšťajú celú hru a menu musí fungovať) a všetky „Koniec hry …“
-- ručne: `make && ./rescue 42` a zahraj si pár ťahov
-
-Spustenie (z koreňa projektu):
+- ručne: `make && ./rescue 42`, skús aj písmená a prázdny riadok (scenár 11)
 
 ```sh
-make test                        # vsetky testy
-make tests/test_scenarios && ./tests/test_scenarios   # iba tvoj test
+make test        # vsetky testy (spustaj z korena projektu)
+make rescue && ./rescue
 ```
 
 ## Nápoveda: čo sa v C hodí
 
-- `printf` s `%d` na vypísanie konštánt v texte menu, `%%` vypíše znak `%`
-- funkcia môže vrátiť výsledok inej funkcie: `return get_user_choice(…);`
+- funkcia môže vrátiť výsledok inej funkcie: `return get_user_choice(1, 6);`
 
 ## Prompt pre AI
 
-Skopíruj celý text do Gemini a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
+Skopíruj do Gemini a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
 
 ```text
-Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Moja uloha je naprogramovat funkcie v subore src/menu.c. Hlavicky funkcii a datove struktury su dane a nesmiem ich menit.
+Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Mam naprogramovat funkcie v subore src/display.c. Hlavicky funkcii a struktury su dane a nesmiem ich menit.
 
 Funkcie:
-/* Vypise hlavne menu. */
-void print_main_menu(void);
-
-/* Vypise hlavne menu a vrati volbu 1-6. */
+/* Ondrej: vypise hlavne menu a vrati volbu 1-6. */
 int menu_main(void);
 
-/* Cesta je zablokovana: 1 = pokusit sa odstranit prekazku, 2 = spat do menu. */
-int menu_blocked(void);
+Pravidla:
+- nadpis `Co urobite?` a možnosti `1` sever, `2` juh, `3` východ, `4` západ, `5` opraviť vozidlo, `6` prerušiť výpravu
+- vráti `get_user_choice(1, 6)`
+- posledná voľba (`6`) musí byť bezpečná, lebo pri konci vstupu ju `get_user_choice` vráti (R8)
+- bez diakritiky
 
-Pravidla, ktore musia funkcie splnat:
-- hlavné menu: `1` sever, `2` juh, `3` východ, `4` západ, `5` opraviť vozidlo, `6` prerušiť výpravu
-- voľby sú konštanty `MENU_NORTH` … `MENU_ABORT` z `menu.h`; čísla sa nepíšu priamo
-- `menu_main` vypíše menu (cez `print_main_menu`) a vráti `get_user_choice(MENU_NORTH, MENU_ABORT)`
-- `menu_blocked` vypíše `Cesta pred vami je zablokovana.` a dve možnosti: `1` pokúsiť sa prekážku odstrániť (2 kroky, −10 % síl, šanca 60 %, z konštánt `CLEAR_STEPS`, `CLEAR_STRENGTH`, `CLEAR_CHANCE`), `2` vrátiť sa do menu
-- posledná voľba (`6`, resp. `2`) musí byť bezpečná, lebo pri EOF ju `get_user_choice` vráti (R8)
-- výpisy bez diakritiky
+Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne (stav hry je v strukture GameState, funkcie dostavaju ukazovatel GameState *gs), vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke citatelne funkcie, cisla z pravidiel iba cez konstanty z rescue.h, nahoda iba cez rand_range() a chance(), vstup od hraca iba cez get_user_choice(min, max).
 
-Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne, vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke a citatelne funkcie, kazde cislo z pravidiel iba cez konstantu z rescue.h. Nahodne cisla iba cez rand_range() a chance().
+Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli postup a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ake by mi mohol dat ucitel pri obhajobe, a skontroluj moje odpovede.
 
-Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli, ako by si postupoval, a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli mi kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ktore by mi mohol polozit ucitel pri obhajobe, a skontroluj moje odpovede.
-
-Obsah suborov src/rescue.h a src/menu.h:
+Obsah suborov src/rescue.h a src/display.h:
 <sem vloz obsah suborov>
 ```
 
 ## Otázky na obhajobu
 
-Na tieto otázky máš vedieť odpovedať vlastnými slovami bez pozerania do kódu:
+Odpovedz vlastnými slovami, bez pozerania do kódu:
 
-1. Prečo je posledná možnosť menu „prerušiť“ alebo „späť“? Čo to má spoločné s koncom vstupu?
-2. Prečo sa v kóde píše `MENU_ABORT` a nie `6`?
-3. Kde sa kontroluje, že hráč zadal číslo 1 až 6, v menu alebo v `get_user_choice`?
+1. Prečo je posledná možnosť „prerušiť“? Čo to má spoločné s koncom vstupu?
+2. Kde sa kontroluje, že hráč zadal 1 až 6: v menu alebo v `get_user_choice`?
+3. Čo urobí `main.c` s voľbou 1 až 4? (pozri `play_turn`)
 
 ## Keď skončíš
 
 - [ ] `make` prejde bez varovaní
 - [ ] testy z tejto karty prechádzajú
 - [ ] commit zo svojho účtu vo svojej vetve, pull request na `main`
-- [ ] zápis do denníka `docs/dennik/ondrej.md` (čo som spravil, ako som použil AI, aké problémy nastali)
+- [ ] zápis do denníka `docs/dennik/ondrej.md` (čo som spravil, ako som použil AI, problémy)

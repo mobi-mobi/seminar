@@ -1,5 +1,19 @@
 # Zmeny
 
+## [0.2.0] – 2026-11-22 – zjednodušenie (R30)
+
+### Zmenené
+- 15 modulov zlúčených do 6 (`utils`, `map`, `team`, `display`, `survivors`, `events`) + `main.c`. Vlastníctvo je po funkciách, značka `@TASK meno tyzden funkcia`.
+- Akcia s otázkou na hráča je jedna funkcia (R24). Testy odpovedajú cez `set_input`.
+- Zemetrasenie nezablokuje cestu, ktorá by odrezala miesto; ak sa nedá zablokovať nič, vždy zhorší miesto (R21). Opravuje okamžitú prehru po zemetrasení.
+- Vozidlo na 0 % je iba nepojazdné (chôdza pešo), nie dôvod prehry. „Došlo palivo“ je súčasťou „tím nemôže pokračovať“ (R19).
+- Testy: 5 programov, 61 kontrol, bez spúšťania celej hry. Ručné scenáre v `docs/testy.md`.
+- Karty úloh: 18 kariet, 25 úloh.
+- `tools/make_skeleton.py --keep-weeks` sa riadi týždňom pri každej úlohe.
+
+### Odstránené
+- Odstraňovanie prekážky na zablokovanej ceste (R22), samostatné prehry „zničené vozidlo“ a „došlo palivo“.
+
 ## [0.1.1] – 2026-11-22
 
 ### Zmenené

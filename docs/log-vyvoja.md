@@ -78,3 +78,14 @@
 
 - Michalova požiadavka: stav má byť vždy v čistom termináli. `clear_screen` v `main.c` sa volá po štarte a po každej voľbe v hlavnom menu (R29). Výsledok akcie zostane na novej obrazovke nad stavom.
 - `make` bez varovaní, `make test` 180 OK, bot funguje bez zmeny.
+
+## 2026-11-22 – Zjednodušenie (verzia 2, R30)
+
+- Michalova požiadavka: kód je na začiatočníkov „preinžinierovaný“. Schválil návrh zlúčiť moduly a vypustiť veci nad rámec zadania. Pri práci treba stále dodržať, kto čo robí podľa plánu.
+- Súbory: 15 modulov → `utils`, `map`, `team`, `display`, `survivors`, `events` + `main.c` a `rescue.h`. Vlastníctvo po funkciách, značka `@TASK meno tyzden funkcia` (týždeň pribudol, `--keep-weeks` sa riadi ním). Rozdelenie podľa plánu je zachované (prehľad v `docs/ulohy/prehlad.md`).
+- Vypustené: prehra „zničené vozidlo“ (0 % = pešo), osobitná prehra „došlo palivo“, odstraňovanie prekážky na zablokovanej ceste, rozdelenie akcií na pravidlo a dialóg, testy so spustením celej hry. Štruktúra `Stats` je zlúčená do `GameState`, enumy `MoveResult`, `RepairResult` a `EventType` sú zrušené.
+- Pri skúšaní koncov hry sa našla chyba návrhu: zemetrasenie mohlo zablokovať jedinú cestu z miesta a tím s plnými silami okamžite prehral. Teraz sa blokuje iba cesta, po ktorej je mapa stále súvislá, a ak sa nedá zablokovať nič, zhorší sa miesto (R21).
+- Rozsah: ~1 250 riadkov hry (predtým 2 250), ~630 riadkov testov (predtým 1 300), 25 úloh (predtým 56), 18 kariet.
+- Testy: 61 kontrol, všetky prechádzajú. gcc a clang s `-Werror` bez varovaní. Testy a 400 náhodných hier pod ASan a UBSan bez chyby.
+- Bot: rozumná stratégia 99,4 % výhier, dôkladná 97,2 %, náhodná 64,0 % (`docs/vyvazenie.md`).
+- Dokumentácia prepísaná: `rozhodnutia.md` (verzia 2, R30, R31), `architektura.md`, `testy.md`, `vyvazenie.md`, README, karty úloh, `prehlad.md`, `michal/obhajoba.md`.

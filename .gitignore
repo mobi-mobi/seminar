@@ -8,3 +8,4 @@ skeleton/
 __pycache__/
 *.o
 *.exe
+tests/vstup.tmp

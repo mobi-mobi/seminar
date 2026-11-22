@@ -8,63 +8,42 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
-#include "rescue.h"
 #include "utils.h"
 
-/* @TASK ondrej parse_choice: overenie, ci riadok obsahuje cislo v rozsahu */
-int parse_choice(const char *text, int min, int max, int *out)
-{
-    /* @BEGIN */
-    char *end;
-    long value = strtol(text, &end, 10);
-
-    if (end == text) {
-        return 0;                      /* nie je tam ziadne cislo */
-    }
-    while (isspace((unsigned char)*end)) {
-        end++;                         /* medzery a koniec riadku su v poriadku */
-    }
-    if (*end != '\0') {
-        return 0;                      /* za cislom je iny text, napr. "2abc" */
-    }
-    if (value < min || value > max) {
-        return 0;
-    }
-    *out = (int)value;
-    return 1;
-    /* @END */
-}
-
-/* @TASK ondrej get_user_choice: bezpecne citanie volby cez fgets a strtol */
+/* @TASK ondrej 2 get_user_choice: bezpecne citanie volby cez fgets a strtol */
 int get_user_choice(int min, int max)
 {
     /* @BEGIN */
-    char line[INPUT_BUFFER_SIZE];
-    int value;
-    int c;
+    char line[64];
+    char *end;
+    long value;
 
     for (;;) {
         printf("> ");
         fflush(stdout);
         if (fgets(line, sizeof line, stdin) == NULL) {
             printf("\n(koniec vstupu)\n");
-            return max;                /* EOF: posledna volba je bezpecna */
+            return max;                    /* posledna volba je vzdy bezpecna */
         }
-        if (strchr(line, '\n') == NULL) {
-            /* riadok bol dlhsi ako buffer: zvysok zahodime */
+        if (strchr(line, '\n') == NULL) {  /* prilis dlhy riadok: zvysok zahodime */
+            int c;
             while ((c = getchar()) != '\n' && c != EOF) {
             }
-            line[0] = '\0';            /* prilis dlhy vstup je neplatny */
+            line[0] = '\0';
         }
-        if (parse_choice(line, min, max, &value)) {
-            return value;
+        value = strtol(line, &end, 10);
+        while (isspace((unsigned char)*end)) {
+            end++;
+        }
+        if (end != line && *end == '\0' && value >= min && value <= max) {
+            return (int)value;
         }
         printf("Neplatna volba, zadaj cislo %d-%d.\n", min, max);
     }
     /* @END */
 }
 
-/* @TASK ondrej init_random: nastavenie generatora podla seedu */
+/* @TASK ondrej 2 init_random: nastavenie generatora podla seedu */
 void init_random(unsigned int seed)
 {
     /* @BEGIN */
@@ -72,7 +51,7 @@ void init_random(unsigned int seed)
     /* @END */
 }
 
-/* @TASK ondrej rand_range: nahodne cislo v rozsahu min..max */
+/* @TASK ondrej 2 rand_range: nahodne cislo v rozsahu min..max */
 int rand_range(int min, int max)
 {
     /* @BEGIN */
@@ -83,7 +62,7 @@ int rand_range(int min, int max)
     /* @END */
 }
 
-/* @TASK ondrej chance: nahodna udalost s pravdepodobnostou v percentach */
+/* @TASK ondrej 2 chance: nahodna udalost s pravdepodobnostou v percentach */
 int chance(int percent)
 {
     /* @BEGIN */
@@ -91,7 +70,7 @@ int chance(int percent)
     /* @END */
 }
 
-/* @TASK ondrej clamp: obmedzenie hodnoty na interval */
+/* @TASK ondrej 2 clamp: obmedzenie hodnoty na interval */
 int clamp(int value, int min, int max)
 {
     /* @BEGIN */

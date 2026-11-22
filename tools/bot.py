@@ -102,16 +102,14 @@ class SmartBot:
     def answer(self, text):
         self.observe(text)
         tail = text.rsplit("Co urobite?", 1)[-1] if "Co urobite?" in text else text[-400:]
-        if "poskytnut pomoc" in tail:
-            return 1
-        if "prekazku obist" in tail:
-            return 3 if "NEDOSTUPNE" in tail else 1
-        if "pokusit sa vozidlo opravit" in tail:
-            return 1 if "Mate 0 " not in text[-300:] else 2
-        if "prekazku odstranit (" in tail:
-            return 1
         if "Neplatna volba" in text[-80:] or "Obist sa neda" in text[-120:]:
             return 3
+        if "poskytnut pomoc" in tail:
+            return 1
+        if "1 - obist (" in tail:
+            return 1
+        if "pokusit sa vozidlo opravit" in tail:
+            return 1 if "Mate 0 " not in text[-300:] else 2
         return self.main_choice(text)
 
 

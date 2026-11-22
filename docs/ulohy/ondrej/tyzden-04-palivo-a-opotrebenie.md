@@ -1,120 +1,107 @@
-# Týždeň 4 – Spotreba paliva a opotrebenie vozidla
+# Týždeň 4 – Palivo a opotrebenie vozidla
 
 **Kto:** Ondrej · **Kedy:** 23. 11. – 29. 11. · **Odhad:** 1 – 1,5 h · **AI:** Gemini
 
 ## Cieľ
 
-Napíš výpočet paliva a opotrebenia pri presune a funkcie, ktoré rozhodnú, či vozidlo ešte môže ísť.
+Napíš výpočet paliva a opotrebenia pri presune a funkciu, ktorá rozhodne, či vozidlo môže ísť.
 
-Povinné funkcie 2 a 4: pohyb spotrebúva palivo a vozidlo sa poškodzuje. `game_move` (Michal) tvoje funkcie volá pri každom presune. Funkcia `vehicle_can_drive` rozhoduje, či tím ide vozidlom alebo pešo (scenár 8).
+Povinné funkcie 2 a 4: pohyb spotrebúva palivo a vozidlo sa poškodzuje. `move_team` (Michal) volá tvoje funkcie pri každom presune. Keď `vehicle_can_drive` vráti 0, tím ide pešo (scenár 8).
 
-## Čo presne napísať
+## Čo presne spraviť
 
-Súbor: `src/vehicle.c`
+Súbor: `src/team.c`
 
 ```c
-/* Palivo na presun do lokacie loc: podla terenu, stavu a nebezpecenstva. */
+/* Ondrej: palivo na presun do lokacie (teren, stav, zosuv). */
 int fuel_cost(const Location *loc);
 
-/* Opotrebenie vozidla (v %) pri presune do loc. Obsahuje nahodnych 0-1 %. */
+/* Ondrej: opotrebenie vozidla v % pri presune do lokacie (+ nahodnych 0-1 %). */
 int wear_cost(const Location *loc);
 
-/* Poskodi vozidlo o amount %. Stav neklesne pod 0. */
-void damage_vehicle(Vehicle *vehicle, int amount);
-
-/* Vrati 1, ak vozidlo funguje a ma aspon fuel_needed paliva. */
+/* Ondrej: 1, ak motor ide, stav je nad 0 a paliva je aspon fuel_needed. */
 int vehicle_can_drive(const Vehicle *vehicle, int fuel_needed);
 ```
 
-Telo každej funkcie píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
+Telo píš medzi značky `/* @BEGIN */` a `/* @END */`. Hlavičku funkcie ani značky nemeň.
 
-## Pravidlá (zo zadania a z `docs/rozhodnutia.md`)
+## Pravidlá
 
-- palivo podľa terénu cieľa: základňa a cesta `FUEL_ROAD` 5, dedina 6, les 8, rieka 9, hory 12
-- opotrebenie podľa terénu: základňa a cesta 1 %, dedina 1 %, les 2 %, rieka 3 %, hory 4 %
-- poškodený cieľ: +2 paliva, +1 %; nebezpečný cieľ: +4 paliva, +2 %
-- nebezpečenstvo (R7): zosuv `HAZARD_LANDSLIDE` +2 paliva; poškodená cesta `HAZARD_DAMAGED_ROAD` +1 % opotrebenia
-- k opotrebeniu sa pridá náhodných 0 až `WEAR_RANDOM_MAX` (1) % cez `rand_range`; palivo je bez náhody
-- `damage_vehicle` zníži stav, nikdy pod 0 (použi `clamp`)
-- `vehicle_can_drive` vráti 1 iba vtedy, keď motor nie je pokazený (`broken == 0`), stav je väčší ako 0 a palivo je aspoň `fuel_needed`
+- palivo podľa terénu cieľa: základňa a cesta 5, dedina 6, les 8, rieka 9, hory 12 (`FUEL_…`)
+- opotrebenie: základňa a cesta 1 %, dedina 1 %, les 2 %, rieka 3 %, hory 4 % (`WEAR_…`)
+- poškodené miesto (`DAMAGED`): +2 paliva, +1 %; nebezpečné (`DANGEROUS`): +4 paliva, +2 %
+- zosuv na mieste (`HAZARD_LANDSLIDE`): +2 paliva; poškodená cesta (`HAZARD_BROKEN_ROAD`): +1 % opotrebenia (R7)
+- k opotrebeniu sa pridá náhodných 0 až 1 % (`rand_range(0, 1)`), palivo je bez náhody
+- `vehicle_can_drive`: 1 iba keď motor nie je pokazený, stav je nad 0 a palivo je aspoň `fuel_needed`
 
 ## Príklad
 
 ```text
-les, bezpecny                  -> palivo 8,  opotrebenie 2 alebo 3
-hory, nebezpecne, zosuv        -> palivo 12 + 4 + 2 = 18
-rieka, nebezpecna, posk. cesta -> opotrebenie 3 + 2 + 1 + (0 az 1) = 6 alebo 7
-vozidlo: palivo 50, cesta za 51 -> vehicle_can_drive = 0
+les, bezpecny                   -> palivo 8,  opotrebenie 2 alebo 3
+hory, nebezpecne, zosuv         -> palivo 12 + 4 + 2 = 18
+rieka, nebezpecna, posk. cesta  -> opotrebenie 3 + 2 + 1 + (0 az 1)
+palivo 50, cesta za 51          -> vehicle_can_drive = 0
 ```
 
-## Testy, ktoré musia prejsť
+## Testy
 
-- `tests/test_vehicle`: všetky kontroly
-- `tests/test_movement`: `presun vozidlom do lesa`, `les stoji 8 paliva` …
-- `tests/test_scenarios`: **scenár 2** (presun mení palivo), **scenár 8** (palivo na nule)
-
-Spustenie (z koreňa projektu):
+- `tests/test_team`: kontroly `palivo: …`, `opotrebenie: …`, `s 50 palivom …`, `pokazene vozidlo nejde`, `vozidlo na 0 % nejde`
+- `tests/test_map`: `Scenar 2: presun do lesa vozidlom …`, `Scenar 8: …`
 
 ```sh
-make test                        # vsetky testy
-make tests/test_vehicle && ./tests/test_vehicle   # iba tvoj test
+make test        # vsetky testy (spustaj z korena projektu)
+make tests/test_team && ./tests/test_team
 ```
 
 ## Nápoveda: čo sa v C hodí
 
-- `switch (loc->terrain)` s `case` pre každý terén a `default` pre cestu a základňu
-- `if / else if` pre stav lokácie
-- parameter je `const Location *loc`, k položkám sa pristupuje cez `loc->terrain`
+- `if / else if` podľa `loc->terrain`, potom podľa `loc->state`
+- parameter je `const Location *loc`, k položkám cez `loc->terrain`
 
 ## Prompt pre AI
 
-Skopíruj celý text do Gemini a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
+Skopíruj do Gemini a na koniec vlož obsah súborov, ktoré sú v ňom uvedené.
 
 ```text
-Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Moja uloha je naprogramovat funkcie v subore src/vehicle.c. Hlavicky funkcii a datove struktury su dane a nesmiem ich menit.
+Som zaciatocnik v jazyku C (C99) a robim timovy skolsky projekt "Zachranna vyprava po katastrofe" - textovu hru v konzole. Mam naprogramovat funkcie v subore src/team.c. Hlavicky funkcii a struktury su dane a nesmiem ich menit.
 
 Funkcie:
-/* Palivo na presun do lokacie loc: podla terenu, stavu a nebezpecenstva. */
+/* Ondrej: palivo na presun do lokacie (teren, stav, zosuv). */
 int fuel_cost(const Location *loc);
 
-/* Opotrebenie vozidla (v %) pri presune do loc. Obsahuje nahodnych 0-1 %. */
+/* Ondrej: opotrebenie vozidla v % pri presune do lokacie (+ nahodnych 0-1 %). */
 int wear_cost(const Location *loc);
 
-/* Poskodi vozidlo o amount %. Stav neklesne pod 0. */
-void damage_vehicle(Vehicle *vehicle, int amount);
-
-/* Vrati 1, ak vozidlo funguje a ma aspon fuel_needed paliva. */
+/* Ondrej: 1, ak motor ide, stav je nad 0 a paliva je aspon fuel_needed. */
 int vehicle_can_drive(const Vehicle *vehicle, int fuel_needed);
 
-Pravidla, ktore musia funkcie splnat:
-- palivo podľa terénu cieľa: základňa a cesta `FUEL_ROAD` 5, dedina 6, les 8, rieka 9, hory 12
-- opotrebenie podľa terénu: základňa a cesta 1 %, dedina 1 %, les 2 %, rieka 3 %, hory 4 %
-- poškodený cieľ: +2 paliva, +1 %; nebezpečný cieľ: +4 paliva, +2 %
-- nebezpečenstvo (R7): zosuv `HAZARD_LANDSLIDE` +2 paliva; poškodená cesta `HAZARD_DAMAGED_ROAD` +1 % opotrebenia
-- k opotrebeniu sa pridá náhodných 0 až `WEAR_RANDOM_MAX` (1) % cez `rand_range`; palivo je bez náhody
-- `damage_vehicle` zníži stav, nikdy pod 0 (použi `clamp`)
-- `vehicle_can_drive` vráti 1 iba vtedy, keď motor nie je pokazený (`broken == 0`), stav je väčší ako 0 a palivo je aspoň `fuel_needed`
+Pravidla:
+- palivo podľa terénu cieľa: základňa a cesta 5, dedina 6, les 8, rieka 9, hory 12 (`FUEL_…`)
+- opotrebenie: základňa a cesta 1 %, dedina 1 %, les 2 %, rieka 3 %, hory 4 % (`WEAR_…`)
+- poškodené miesto (`DAMAGED`): +2 paliva, +1 %; nebezpečné (`DANGEROUS`): +4 paliva, +2 %
+- zosuv na mieste (`HAZARD_LANDSLIDE`): +2 paliva; poškodená cesta (`HAZARD_BROKEN_ROAD`): +1 % opotrebenia (R7)
+- k opotrebeniu sa pridá náhodných 0 až 1 % (`rand_range(0, 1)`), palivo je bez náhody
+- `vehicle_can_drive`: 1 iba keď motor nie je pokazený, stav je nad 0 a palivo je aspoň `fuel_needed`
 
-Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne, vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke a citatelne funkcie, kazde cislo z pravidiel iba cez konstantu z rescue.h. Nahodne cisla iba cez rand_range() a chance().
+Obmedzenia projektu: iba C99 a standardna kniznica, ziadne globalne premenne (stav hry je v strukture GameState, funkcie dostavaju ukazovatel GameState *gs), vypisy bez diakritiky, komentare po slovensky bez diakritiky, kratke citatelne funkcie, cisla z pravidiel iba cez konstanty z rescue.h, nahoda iba cez rand_range() a chance(), vstup od hraca iba cez get_user_choice(min, max).
 
-Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli, ako by si postupoval, a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli mi kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ktore by mi mohol polozit ucitel pri obhajobe, a skontroluj moje odpovede.
+Prosim, nepis mi hned cele riesenie. Najprv mi vysvetli postup a daj mi otazky, aby som na riesenie prisiel sam. Ked kod napisem, skontroluj ho, najdi chyby a vysvetli kazdy riadok, ktoremu nerozumiem. Na konci mi poloz 3 otazky, ake by mi mohol dat ucitel pri obhajobe, a skontroluj moje odpovede.
 
-Obsah suborov src/rescue.h a src/vehicle.h:
+Obsah suborov src/rescue.h a src/team.h:
 <sem vloz obsah suborov>
 ```
 
 ## Otázky na obhajobu
 
-Na tieto otázky máš vedieť odpovedať vlastnými slovami bez pozerania do kódu:
+Odpovedz vlastnými slovami, bez pozerania do kódu:
 
 1. Koľko paliva stojí presun do nebezpečných hôr so zosuvom? Ukáž výpočet.
-2. Prečo je v opotrebení náhoda, ale v palive nie? (Pomôcka: `team_can_continue` musí vedieť presnú cenu dopredu.)
-3. Čo urobí hra, keď `vehicle_can_drive` vráti 0? (R6, scenár 8)
-4. Prečo `damage_vehicle` používa `clamp` a čo by sa stalo bez neho?
+2. Prečo je náhoda v opotrebení, ale v palive nie? (Pomôcka: `check_game_over` musí poznať presnú cenu dopredu.)
+3. Čo urobí hra, keď `vehicle_can_drive` vráti 0? (R6)
 
 ## Keď skončíš
 
 - [ ] `make` prejde bez varovaní
 - [ ] testy z tejto karty prechádzajú
 - [ ] commit zo svojho účtu vo svojej vetve, pull request na `main`
-- [ ] zápis do denníka `docs/dennik/ondrej.md` (čo som spravil, ako som použil AI, aké problémy nastali)
+- [ ] zápis do denníka `docs/dennik/ondrej.md` (čo som spravil, ako som použil AI, problémy)
